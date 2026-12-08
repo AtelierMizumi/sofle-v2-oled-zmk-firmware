@@ -1,0 +1,22 @@
+name: OLED tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host tests (C rendering code)
+        run: tests/host/run.sh
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Art tests (pytest)
+        working-directory: tools/oled-art
+        run: uv run --no-project --with pillow --with numpy --with pytest pytest -q

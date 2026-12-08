@@ -51,7 +51,7 @@ tools/build-local.sh           local firmware build in the CI container
 | --- | --- | --- |
 | Layer names | `LAYERS` in `tools/oled-art/gen.py` (same order as the `#define`s in `config/sofle.keymap`) | regenerate |
 | Signature text or font | `SIGNATURE`, `SIGNATURE_FONT` in `gen.py` | regenerate |
-| A wallpaper | `tools/oled-art/scenes/<name>.py` (order in `scenes/__init__.py`); `python3 tools/oled-art/preview.py` writes `preview/<name>.gif` and `preview/review.png` | regenerate |
+| A wallpaper | `tools/oled-art/scenes/<name>.py` (order in `scenes/__init__.py`); `python3 tools/oled-art/preview.py` writes `preview/<name>.gif` and `preview/review.png`; copy the GIFs to `docs/images/` for the README | regenerate |
 | Marisa | the `SPRITE` rows and `X, Y` in `tools/oled-art/scenes/marisa.py` | regenerate, run the tests in `tools/oled-art` |
 | Animation speed | `CONFIG_SOFLE_OLED_ART_FRAME_MS` (default 250) in `config/sofle.conf` | rebuild |
 | A screen that is upside down | `CONFIG_SOFLE_OLED_ART_FLIP=y` in `config/sofle_left.conf` or `config/sofle_right.conf` (create the file) | rebuild |
@@ -118,8 +118,20 @@ in front, scarf moving with the wind.
 - ZMK blanks both screens after 5 minutes without a key press
   (`CONFIG_ZMK_IDLE_TIMEOUT`), which also protects the OLED from burn-in.
 
-## Not verified on hardware yet
+## Verified on hardware
 
-The firmware compiles and the rendering code is tested on the host, but the
-first flash still has to confirm: the picture is the right way up on each half,
-lit and dark are not swapped, and the animation runs smoothly.
+Flashed and checked on both halves on 2026-12-08 (release v2.1.0). The screens
+and the wallpaper animation work as intended.
+
+## CI and releases
+
+- `.github/workflows/build.yml` builds the firmware on every branch push and pull
+  request. Its `firmware` artifact holds all three `.uf2` files.
+- `.github/workflows/tests.yml` runs the host C tests and the `tools/oled-art`
+  pytest suite. It does not regenerate the art: that needs the IPA Mincho font,
+  so the files in `src/display/generated/` are produced locally and committed.
+- `.github/workflows/release.yml` runs when a `v*` tag is pushed. It builds the
+  firmware, gives the files the names used in releases
+  (`sofle_left_nice_nano.uf2`, `sofle_right_nice_nano.uf2`,
+  `settings_reset_nice_nano.uf2`) and uploads them to the release with that tag.
+  It creates the release if it does not exist yet.
