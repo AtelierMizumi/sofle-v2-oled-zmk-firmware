@@ -1,7 +1,8 @@
-"""Weeping cherry in spring: sprays sway, petals ride the wind, a girl holds out her hand."""
+"""Weeping cherry in spring: sprays sway and petals ride the wind past Marisa on her broom."""
 import math, random
 import numpy as np
 from .common import *
+from . import marisa
 
 NAME = "sakura"
 GAUGE_ON  = ["..#..", ".###.", "##.##", ".###.", "..#.."]
@@ -86,7 +87,7 @@ def render(f):
     petals(img, f)
     sparkles(img, f)
     canopy(img, f // 6)
-    draw_figure(img, f)
+    marisa.draw(img, f)                                # only her hair answers the wind
     return finish(img)
 
 def frames():

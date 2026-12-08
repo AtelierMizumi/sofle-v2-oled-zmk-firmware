@@ -6,7 +6,7 @@ used as 32x128 portrait, 1-bit).
 | Half | Shows |
 | --- | --- |
 | Left (central) | Output (USB, or Bluetooth profile and link state), battery of both halves, **active layer**, vertical signature 水海 |
-| Right (peripheral) | 48-frame loop at 4 fps: a girl seen from behind under a weeping cherry, petals in the wind. The five blossoms at the bottom are the battery gauge (one per 20 %) |
+| Right (peripheral) | One of three 48-frame wallpapers at 4 fps: **sakura**, **snow**, **sea**. Five icons at the bottom are the battery gauge (one per 20 %). Switch wallpapers with `&oled_bg` (ADJUST layer: the first two keys of the right half's top row, back and forward); the choice is saved |
 
 The layer label is plain text between two rules on BASE and a solid block on
 every other layer, so an unexpected layer is visible at a glance.
@@ -38,7 +38,8 @@ src/display/left_screen.[ch]   left screen layout   (pure C, host-tested)
 src/display/right_screen.[ch]  right screen: frame + battery row (pure C, host-tested)
 src/display/status_screen.c    ZMK/LVGL glue: events in, canvas out
 src/display/generated/         output of tools/oled-art/gen.py - do not edit
-tools/oled-art/scene.py        the animation, as code
+tools/oled-art/scenes/         the wallpapers; common.py holds the wind model and the girl
+tools/oled-art/test_*.py       checks on the characters (static sprite, one piece, clear of trunk and gauge)
 tools/oled-art/gen.py          fonts, icons, layer names, signature -> C
 tests/host/                    host tests and screenshot dump
 tools/build-local.sh           local firmware build in the CI container
@@ -50,7 +51,8 @@ tools/build-local.sh           local firmware build in the CI container
 | --- | --- | --- |
 | Layer names | `LAYERS` in `tools/oled-art/gen.py` (same order as the `#define`s in `config/sofle.keymap`) | regenerate |
 | Signature text or font | `SIGNATURE`, `SIGNATURE_FONT` in `gen.py` | regenerate |
-| The animation | `tools/oled-art/scene.py`; `python3 tools/oled-art/scene.py` writes `preview/loop.gif` and `preview/review.png` | regenerate |
+| A wallpaper | `tools/oled-art/scenes/<name>.py` (order in `scenes/__init__.py`); `python3 tools/oled-art/preview.py` writes `preview/<name>.gif` and `preview/review.png` | regenerate |
+| Marisa | the `SPRITE` rows and `X, Y` in `tools/oled-art/scenes/marisa.py` | regenerate, run the tests in `tools/oled-art` |
 | Animation speed | `CONFIG_SOFLE_OLED_ART_FRAME_MS` (default 250) in `config/sofle.conf` | rebuild |
 | A screen that is upside down | `CONFIG_SOFLE_OLED_ART_FLIP=y` in `config/sofle_left.conf` or `config/sofle_right.conf` (create the file) | rebuild |
 | Back to the stock ZMK screen | remove `CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM=y` from `config/sofle.conf` | rebuild |
@@ -59,6 +61,7 @@ Regenerate, test, and look at the result:
 
 ```sh
 python3 tools/oled-art/gen.py      # needs Pillow, numpy, and the IPA Mincho font
+(cd tools/oled-art && uv run --no-project --with pillow --with numpy --with pytest pytest -q)
 tests/host/run.sh --dump           # runs the tests, writes tests/host/out/*.pbm
 ```
 
@@ -85,6 +88,20 @@ tools/build-local.sh reset         # settings_reset
 
 Flash: double-tap reset on a half, copy the matching `.uf2` to the `NICENANO`
 drive. Flash both halves.
+
+## The characters
+
+**Sakura:** Marisa on her broom, back to the viewer, hand-drawn as ASCII rows in
+`tools/oled-art/scenes/marisa.py`. Hat, skirt and broom hold still; her hair below
+the shoulders and her braid sway with the scene's `wind()` (tips furthest and
+latest, nothing in a light breeze), like the sprays and petals. Drawing rule for 1-bit at this size: dark things (hat, dress)
+are a lit outline around a dark fill, light things (hair, hat band, broom) are
+solid, and there are no other interior lines. `test_marisa.py` checks that the
+hat, skirt and broom never move, that the hair follows the wind, that nothing
+small breaks off, and that petals never draw over her.
+
+**Snow:** the older procedural girl (`draw_figure` in `common.py`), hands tucked
+in front, scarf moving with the wind.
 
 ## Facts worth remembering
 
