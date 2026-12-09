@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3.0
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: firmware
+
+      - name: Rename to release names
+        working-directory: firmware
+        run: |
+          mv sofle_left-nice_nano_v2-zmk.uf2     sofle_left_nice_nano.uf2
+          mv sofle_right-nice_nano_v2-zmk.uf2    sofle_right_nice_nano.uf2
+          mv settings_reset-nice_nano_v2-zmk.uf2 settings_reset_nice_nano.uf2
+          ls -l
+
+      - name: Create the release if needed, then upload
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          gh release upload "$TAG" firmware/*.uf2 --clobber
